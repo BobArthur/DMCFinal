@@ -1,0 +1,864 @@
+<!-- /index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Defective Material Complaint Form</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .form-section { background: linear-gradient(135deg,#f8fafc 0%,#f1f5f9 100%); border-left: 4px solid #5D5CDE; }
+    .photo-preview { position: relative; display: inline-block; margin: .5rem; }
+    .photo-preview img { width: 150px; height: 150px; object-fit: cover; border-radius: .5rem; border: 2px solid #e5e7eb; }
+    .photo-preview .remove-photo { position: absolute; top: -8px; right: -8px; background:#ef4444; color:#fff; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:14px; font-weight:bold; }
+    .loading { animation: pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+    .drop-zone { border:2px dashed #cbd5e1; border-radius:8px; padding:30px; text-align:center; transition:all .3s; }
+    .drop-zone.drag-over { border-color:#5D5CDE; background:#f0f9ff; }
+    .radio-group { display:flex; gap:1rem; align-items:center; }
+    .section-title { display:flex; align-items:center; }
+    .section-title .num { width: 2rem; height: 2rem; background:#7c3aed; color:#fff; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:700; margin-right:.75rem; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-4xl mx-auto p-6">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-bold text-gray-900 mb-4">
+        <span class="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+          Defective Material Complaint
+        </span>
+      </h1>
+      <div class="flex flex-col md:flex-row gap-4 justify-center items-center mb-4">
+        <div class="inline-block px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg shadow-lg">
+          <div class="text-white text-sm font-medium mb-1">Form Number</div>
+          <div id="dmcNumber" class="text-white text-2xl font-bold tracking-wider">DMC-000001</div>
+        </div>
+        <div class="inline-block">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+          <select id="formStatus" onchange="handleStatusChange()" class="px-4 py-2 border border-gray-300 rounded-lg bg-white text-base focus:outline-none focus:border-purple-600">
+            <option value="Draft">Draft</option>
+            <option value="Pending Review">Pending Review</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- PDF Drop Zone -->
+      <div id="pdfDropZone" class="drop-zone mb-4">
+        <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+        </svg>
+        <p class="text-gray-600 mb-2">Drag and drop a DMC PDF here to continue workflow</p>
+        <p class="text-sm text-gray-500">or</p>
+        <input type="file" id="pdfUpload" accept=".pdf" class="hidden">
+        <button onclick="document.getElementById('pdfUpload').click()" class="mt-2 px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm">Browse for PDF</button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap gap-3 justify-center mb-4">
+        <button onclick="emailForm()" class="px-6 py-2 bg-green-600 text-white hover:bg-green-700 rounded-lg shadow transition-all duration-300 font-medium flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <span>Email Current Form</span>
+        </button>
+
+        <button onclick="saveLocal()" class="px-6 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg shadow transition-all duration-300 font-medium flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          <span>Save Locally</span>
+        </button>
+
+        <button onclick="loadSaved()" class="px-6 py-2 bg-purple-600 text-white hover:bg-purple-700 rounded-lg shadow transition-all duration-300 font-medium flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Load Saved</span>
+        </button>
+
+        <button onclick="saveAsPDF()" class="px-6 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg shadow transition-all duration-300 font-medium flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span>Export PDF</span>
+        </button>
+
+        <button onclick="startNewForm()" class="px-6 py-2 bg-gray-600 text-white hover:bg-gray-700 rounded-lg shadow transition-all duration-300 font-medium flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>New Form</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <form id="dmcForm" class="space-y-8">
+      <!-- Photo Upload Section -->
+      <section class="form-section rounded-xl p-6 shadow-lg bg-white">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6 section-title">
+          <span class="num">📷</span> Photo Documentation
+        </h2>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Upload Photos of Defects</label>
+          <input type="file" id="photoUpload" accept="image/*" multiple
+                 class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer">
+          <p class="text-xs text-gray-500 mt-1">Photos will be embedded in the PDF for complete documentation</p>
+        </div>
+        <div id="photoPreviewContainer" class="mt-4 flex flex-wrap"></div>
+      </section>
+
+      <!-- 1. Initial Report -->
+      <section class="form-section rounded-xl p-6 shadow-lg bg-white">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6 section-title">
+          <span class="num">1</span> Initial Report / Finding
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Name *</label>
+            <input type="text" id="name" name="name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Line/Department</label>
+            <input type="text" id="lineDept" name="lineDept" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Item #</label>
+            <input type="text" id="itemNumber" name="itemNumber" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Date *</label>
+            <input type="date" id="date" name="date" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Time</label>
+            <input type="time" id="time" name="time" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Amount of Defective Material</label>
+            <input type="text" id="amountDefective" name="amountDefective" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Product Impacted</label>
+            <input type="text" id="productImpacted" name="productImpacted" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Downtime Associated with Defect</label>
+            <input type="text" id="downtimeAssociated" name="downtimeAssociated" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Defective Material Type</label>
+          <select id="defectiveMaterial" name="defectiveMaterial" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+            <option value="">Select...</option>
+            <option value="Raw Material">Raw Material</option>
+            <option value="Packaging Material">Packaging Material</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Description of Defect *</label>
+          <textarea id="defectDescription" name="defectDescription" rows="4" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Vendor Name *</label>
+            <input type="text" id="vendorName" name="vendorName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Vendor Lot Number(s)</label>
+            <input type="text" id="vendorLotNumbers" name="vendorLotNumbers" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+        </div>
+
+        <!-- NEW: Yes/No + extra fields -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Samples Retained</label>
+            <div class="radio-group">
+              <label class="flex items-center gap-2">
+                <input type="radio" name="samplesRetained" id="samplesRetainedYes" value="Yes"> <span>Yes</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="radio" name="samplesRetained" id="samplesRetainedNo" value="No"> <span>No</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Pictures Taken</label>
+            <div class="radio-group">
+              <label class="flex items-center gap-2">
+                <input type="radio" name="picturesTaken" id="picturesTakenYes" value="Yes"> <span>Yes</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="radio" name="picturesTaken" id="picturesTakenNo" value="No"> <span>No</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Samples Given To (if applicable)</label>
+            <input type="text" id="samplesGivenTo" name="samplesGivenTo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600" placeholder="Name / Department">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Number / Frequency of Defects</label>
+            <textarea id="defectsFrequency" name="defectsFrequency" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none" placeholder="e.g., 7 defects per 100 units"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Container Numbers</label>
+          <textarea id="containerNumbers" name="containerNumbers" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none" placeholder="Enter container / pallet / lot identifiers"></textarea>
+        </div>
+      </section>
+
+      <!-- 2. QA -->
+      <section class="form-section rounded-xl p-6 shadow-lg bg-white">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6 section-title">
+          <span class="num">2</span> QA Team Section
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Impound Number</label>
+            <input type="text" id="impoundNumber" name="impoundNumber" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Quantity of Product Impacted</label>
+            <input type="text" id="quantityImpacted" name="quantityImpacted" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">QA Comments</label>
+          <textarea id="qaComments" name="qaComments" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none"></textarea>
+        </div>
+      </section>
+
+      <!-- 3. Finance -->
+      <section class="form-section rounded-xl p-6 shadow-lg bg-white">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6 section-title">
+          <span class="num">3</span> Finance Section
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Total Financial Impact</label>
+            <input type="text" id="financialImpact" name="financialImpact" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Cost Category</label>
+            <select id="costCategory" name="costCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+              <option value="">Select...</option>
+              <option value="Material Loss">Material Loss</option>
+              <option value="Labor">Labor</option>
+              <option value="Production Downtime">Production Downtime</option>
+              <option value="Disposal Costs">Disposal Costs</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Finance Comments</label>
+          <textarea id="financeComments" name="financeComments" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none"></textarea>
+        </div>
+      </section>
+
+      <!-- 4. Planning Representative -->
+      <section class="form-section rounded-xl p-6 shadow-lg bg-white">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6 section-title">
+          <span class="num">4</span> Planning Representative Section
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Supplier Contacted</label>
+            <div class="radio-group">
+              <label class="flex items-center gap-2">
+                <input type="radio" name="supplierContacted" id="supplierContactedYes" value="Yes"> <span>Yes</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="radio" name="supplierContacted" id="supplierContactedNo" value="No"> <span>No</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Date of Follow Up</label>
+            <input type="date" id="followUpDate" name="followUpDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Date of Final Resolution</label>
+            <input type="date" id="finalResolutionDate" name="finalResolutionDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+          </div>
+          <div></div>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Response from Supplier</label>
+          <textarea id="supplierResponse" name="supplierResponse" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none" placeholder="Summarize supplier response"></textarea>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Additional Comments</label>
+          <textarea id="planningComments" name="planningComments" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none"></textarea>
+        </div>
+      </section>
+    </form>
+  </div>
+
+  <!-- Email Modal -->
+  <div id="emailModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">Email Current Form</h2>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Recipient Email *</label>
+        <input type="email" id="recipientEmail" placeholder="recipient@example.com" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600">
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Additional Message (optional)</label>
+        <textarea id="emailMessage" rows="3" placeholder="Add any notes about this form..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-600 resize-none"></textarea>
+      </div>
+      <div class="flex justify-end space-x-3">
+        <button onclick="closeEmailModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+        <button onclick="sendEmail()" class="px-4 py-2 bg-green-600 text-white hover:bg-green-700 rounded-lg transition-colors">Send Email</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert -->
+  <div id="alert" class="hidden fixed top-4 right-4 max-w-sm bg-white rounded-lg shadow-lg p-4 z-50">
+    <div class="flex items-center">
+      <div id="alertIcon" class="flex-shrink-0 mr-3"></div>
+      <div id="alertMessage" class="text-gray-700"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // GLOBAL
+    // ==============================
+    let uploadedPhotos = [];
+    let currentDMCNumber = '';
+    const JSON_START = '[[[DMC_JSON_START]]]';
+    const JSON_END   = '[[[DMC_JSON_END]]]';
+
+    // ==============================
+    // DMC NUMBERING (counter-based)
+    // ==============================
+    function initCounter() {
+      if (!localStorage.getItem('dmc_counter')) localStorage.setItem('dmc_counter', '1');
+    }
+    function formatDMC(n) { return `DMC-${String(n).padStart(6,'0')}`; }
+    function getCounter() { return parseInt(localStorage.getItem('dmc_counter') || '1', 10); }
+    function setCounter(n) { localStorage.setItem('dmc_counter', String(n)); }
+    function getCurrentDMC() { return formatDMC(getCounter()); } // no increment
+    function nextDMC() { const n = getCounter() + 1; setCounter(n); return formatDMC(n); }
+
+    function assignDisplayedDMC(number) {
+      currentDMCNumber = number;
+      document.getElementById('dmcNumber').textContent = currentDMCNumber;
+    }
+
+    function assignCurrentCounterDMC() {
+      assignDisplayedDMC(getCurrentDMC());
+    }
+
+    // Explicit new form action: increment then reset
+    function startNewForm() {
+      if (!window.confirm('Start a new form? Current unsaved changes will be lost.')) return;
+      resetForm(false);
+      const newNum = nextDMC();
+      assignDisplayedDMC(newNum);
+      showAlert('New form created: ' + newNum, 'success');
+      autoSave();
+    }
+
+    // ==============================
+    // STATUS CHANGE
+    // ==============================
+    function handleStatusChange() {
+      const status = document.getElementById('formStatus').value;
+      if (status === 'Closed') {
+        saveLocal();
+        if (confirm('Closing this form will finalize it and create a new DMC number. Continue?')) {
+          archiveCurrentForm();
+          resetForm(false);
+          const newNum = nextDMC();
+          assignDisplayedDMC(newNum);
+          showAlert('Form closed. New DMC number generated: ' + currentDMCNumber, 'success');
+        } else {
+          document.getElementById('formStatus').value = 'Resolved';
+        }
+      }
+      autoSave();
+    }
+
+    function archiveCurrentForm() {
+      const formData = collectFormData();
+      const archivedForms = JSON.parse(localStorage.getItem('dmc_archived') || '[]');
+      formData.archivedDate = new Date().toISOString();
+      archivedForms.push(formData);
+      localStorage.setItem('dmc_archived', JSON.stringify(archivedForms));
+    }
+
+    // ==============================
+    // INIT
+    // ==============================
+    window.addEventListener('DOMContentLoaded', function() {
+      initCounter();
+      setupPhotoUpload();
+      setupPDFDragDrop();
+      setupPDFUpload();
+
+      const currentForm = localStorage.getItem('dmc_current_form');
+      if (currentForm) {
+        loadFormData(JSON.parse(currentForm));
+      } else {
+        assignCurrentCounterDMC();
+      }
+
+      setInterval(autoSave, 30000);
+      document.getElementById('dmcForm').addEventListener('input', autoSave);
+    });
+
+    // ==============================
+    // PDF DRAG & DROP / UPLOAD
+    // ==============================
+    function setupPDFDragDrop() {
+      const dropZone = document.getElementById('pdfDropZone');
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type === 'application/pdf') loadPDFData(file);
+        else showAlert('Please drop a PDF file', 'error');
+      });
+    }
+
+    function setupPDFUpload() {
+      document.getElementById('pdfUpload').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) loadPDFData(file);
+      });
+    }
+
+    async function loadPDFData(file) {
+      showAlert('Loading PDF data...', 'info');
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const pdfData = e.target.result;
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const pdf = await pdfjsLib.getDocument({ data: pdfData }).promise;
+          let fullText = '';
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const textContent = await page.getTextContent();
+            const pageText = textContent.items.map(item => item.str).join(' ');
+            fullText += pageText + ' ';
+          }
+
+          // Prefer embedded JSON payload
+          const payload = extractEmbeddedJSON(fullText);
+          if (payload) {
+            loadFormData(payload);
+            showAlert('PDF loaded via embedded data.', 'success');
+            return;
+          }
+
+          // Fallback: strict parsing from labels
+          const extractedData = parseFormDataFromTextStrict(fullText);
+          loadFormData(extractedData);
+          showAlert('PDF loaded (fallback parser).', 'success');
+        } catch (error) {
+          console.error('Error loading PDF:', error);
+          showAlert('Error loading PDF. Please check the file.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function extractEmbeddedJSON(text) {
+      const start = text.indexOf(JSON_START);
+      const end = text.indexOf(JSON_END);
+      if (start !== -1 && end !== -1 && end > start) {
+        const b64 = text.substring(start + JSON_START.length, end).trim();
+        try {
+          const json = JSON.parse(atob(b64));
+          return json && typeof json === 'object' ? json : null;
+        } catch (_) { return null; }
+      }
+      return null;
+    }
+
+    function parseFormDataFromTextStrict(text) {
+      const get = (pat) => { const m = text.match(pat); return m && m[1] ? m[1].trim() : ''; };
+      const data = {
+        dmcNumber: get(/(DMC-\d{6})/),
+        status: get(/Status:\s*(Draft|Pending Review|In Progress|Resolved|Closed)/i),
+        photos: []
+      };
+      // Section 1
+      Object.assign(data, {
+        name: get(/Name:\s*([^\n]+?)\s(?:Line\/Department|Item Number|Date|Time|Amount|Product|Downtime|Defective Material Type|Vendor Name|Vendor Lot Numbers)/),
+        lineDept: get(/Line\/Department:\s*([^\n]+?)\s(?:Item Number|Date|Time|Amount|Product|Downtime|Defective Material Type|Vendor Name|Vendor Lot Numbers)/),
+        itemNumber: get(/Item Number:\s*([^\n]+?)\s(?:Date|Time|Amount|Product|Downtime|Defective Material Type|Vendor Name|Vendor Lot Numbers)/),
+        date: get(/Date:\s*(\d{4}-\d{2}-\d{2})/),
+        time: get(/Time:\s*(\d{2}:\d{2})/),
+        amountDefective: get(/Amount Defective:\s*([^\n]+)/),
+        productImpacted: get(/Product Impacted:\s*([^\n]+)/),
+        downtimeAssociated: get(/Downtime:\s*([^\n]+)/),
+        defectiveMaterial: get(/Defective Material Type:\s*([^\n]+)/),
+        vendorName: get(/Vendor Name:\s*([^\n]+)/),
+        vendorLotNumbers: get(/Vendor Lot Numbers:\s*([^\n]+)/),
+        defectDescription: get(/Description of Defect:\s*([^\n]+)/),
+        samplesRetained: get(/Samples Retained:\s*(Yes|No)/i),
+        picturesTaken: get(/Pictures Taken:\s*(Yes|No)/i),
+        samplesGivenTo: get(/Samples Given To.*:\s*([^\n]+)/i),
+        defectsFrequency: get(/Number \/ Frequency of Defects:\s*([^\n]+)/i),
+        containerNumbers: get(/Container Numbers:\s*([^\n]+)/i)
+      });
+      // Section 2
+      Object.assign(data, {
+        impoundNumber: get(/Impound Number:\s*([^\n]+)/),
+        quantityImpacted: get(/Quantity Impacted:\s*([^\n]+)/),
+        qaComments: get(/QA Comments:\s*([^\n]+)/)
+      });
+      // Section 3
+      Object.assign(data, {
+        financialImpact: get(/Financial Impact:\s*([^\n]+)/),
+        costCategory: get(/Cost Category:\s*([^\n]+)/),
+        financeComments: get(/Finance Comments:\s*([^\n]+)/)
+      });
+      // Section 4
+      Object.assign(data, {
+        supplierContacted: get(/Supplier Contacted:\s*(Yes|No)/i),
+        supplierResponse: get(/Response from Supplier:\s*([^\n]+)/i),
+        followUpDate: get(/Date of Follow Up:\s*(\d{4}-\d{2}-\d{2})/i),
+        finalResolutionDate: get(/Date of Final Resolution:\s*(\d{4}-\d{2}-\d{2})/i),
+        planningComments: get(/Additional Comments:\s*([^\n]+)/i)
+      });
+
+      if (data.dmcNumber) currentDMCNumber = data.dmcNumber;
+      return data;
+    }
+
+    // ==============================
+    // PHOTOS
+    // ==============================
+    function setupPhotoUpload() {
+      document.getElementById('photoUpload').addEventListener('change', handlePhotoUpload);
+    }
+    function handlePhotoUpload(event) {
+      const files = event.target.files;
+      for (let file of files) {
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+              const canvas = document.createElement('canvas');
+              const maxWidth = 800, maxHeight = 600;
+              let { width, height } = img;
+              const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+              canvas.width = width; canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+              uploadedPhotos.push({ data: resizedDataUrl, name: file.name, width, height });
+              displayPhotoPreview(resizedDataUrl, uploadedPhotos.length - 1);
+              autoSave();
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+      event.target.value = '';
+    }
+    function displayPhotoPreview(dataUrl, index) {
+      const container = document.getElementById('photoPreviewContainer');
+      const div = document.createElement('div');
+      div.className = 'photo-preview';
+      div.innerHTML = `<img src="${dataUrl}" alt="Photo ${index+1}"><div class="remove-photo" onclick="removePhoto(${index})">×</div>`;
+      container.appendChild(div);
+    }
+    function removePhoto(index) {
+      uploadedPhotos.splice(index, 1);
+      refreshPhotoPreview();
+      autoSave();
+    }
+    function refreshPhotoPreview() {
+      const container = document.getElementById('photoPreviewContainer');
+      container.innerHTML = '';
+      uploadedPhotos.forEach((p, i) => displayPhotoPreview(p.data, i));
+    }
+
+    // ==============================
+    // LOCAL STORAGE
+    // ==============================
+    function autoSave() {
+      const formData = collectFormData();
+      localStorage.setItem('dmc_current_form', JSON.stringify(formData));
+      localStorage.setItem('dmc_last_saved', new Date().toISOString());
+    }
+    function saveLocal() {
+      const formData = collectFormData();
+      const savedForms = JSON.parse(localStorage.getItem('dmc_saved_forms') || '[]');
+      const existingIndex = savedForms.findIndex(f => f.dmcNumber === currentDMCNumber);
+      if (existingIndex >= 0) savedForms[existingIndex] = formData; else savedForms.push(formData);
+      localStorage.setItem('dmc_saved_forms', JSON.stringify(savedForms));
+      showAlert(`Form ${currentDMCNumber} saved locally!`, 'success');
+    }
+    function loadSaved() {
+      const savedForms = JSON.parse(localStorage.getItem('dmc_saved_forms') || '[]');
+      if (savedForms.length === 0) { showAlert('No saved forms found', 'info'); return; }
+      const formList = savedForms.map(f => `${f.dmcNumber} (${f.status})`).join('\n');
+      const selected = prompt(`Select a form to load:\n\n${formList}\n\nEnter DMC number:`);
+      if (selected) {
+        const form = savedForms.find(f => f.dmcNumber === selected);
+        if (form) { loadFormData(form); showAlert(`Loaded form ${form.dmcNumber}`, 'success'); }
+        else showAlert('Form not found', 'error');
+      }
+    }
+    function collectFormData() {
+      const form = document.getElementById('dmcForm');
+      const formData = new FormData(form);
+      const data = {
+        dmcNumber: currentDMCNumber,
+        status: document.getElementById('formStatus').value,
+        savedDate: new Date().toISOString(),
+        photos: uploadedPhotos
+      };
+      for (let [key, value] of formData.entries()) data[key] = value;
+      // Normalize unchecked radio groups to empty string (why: consistent JSON)
+      ['samplesRetained','picturesTaken','supplierContacted'].forEach(name=>{
+        if (!(name in data)) data[name] = '';
+      });
+      return data;
+    }
+    function loadFormData(data) {
+      if (data.dmcNumber) assignDisplayedDMC(data.dmcNumber);
+      if (data.status) document.getElementById('formStatus').value = data.status;
+      uploadedPhotos = Array.isArray(data.photos) ? data.photos : [];
+      refreshPhotoPreview();
+      // Simple inputs/textareas/selects
+      Object.keys(data).forEach(key => {
+        const el = document.getElementById(key);
+        if (el && key !== 'dmcNumber' && key !== 'formStatus' && key !== 'photos') {
+          el.value = data[key] || '';
+        }
+      });
+      // Radios
+      setRadio('samplesRetained', data.samplesRetained);
+      setRadio('picturesTaken', data.picturesTaken);
+      setRadio('supplierContacted', data.supplierContacted);
+      autoSave();
+    }
+    function setRadio(name, val) {
+      if (!val) return;
+      const nodes = document.querySelectorAll(`input[type="radio"][name="${name}"]`);
+      nodes.forEach(n => n.checked = (n.value === val));
+    }
+    function resetForm(confirmDialog = true) {
+      if (confirmDialog && !window.confirm('Start a new form? Current unsaved changes will be lost.')) return;
+      document.getElementById('dmcForm').reset();
+      document.getElementById('formStatus').value = 'Draft';
+      uploadedPhotos = [];
+      refreshPhotoPreview();
+      localStorage.removeItem('dmc_current_form');
+    }
+
+    // ==============================
+    // PDF EXPORT (with embedded JSON payload)
+    // ==============================
+    function saveAsPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const formData = collectFormData();
+
+      let y = 20;
+      doc.setFillColor(93,92,222);
+      doc.rect(0,0,210,30,'F');
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(18);
+      doc.text('DEFECTIVE MATERIAL COMPLAINT', 105, 15, { align: 'center' });
+      doc.setFontSize(12);
+      doc.text(`${formData.dmcNumber} | Status: ${formData.status}`, 105, 23, { align: 'center' });
+      doc.setTextColor(0,0,0);
+      y = 40;
+
+      const addField = (label, value, newPage = false) => {
+        if (y > 270 || newPage) { doc.addPage(); y = 20; }
+        doc.setFont(undefined,'bold'); doc.setFontSize(10); doc.text(label + ':', 20, y);
+        doc.setFont(undefined,'normal');
+        const txt = value || 'Not provided';
+        const lines = doc.splitTextToSize(txt, 140);
+        doc.text(lines, 60, y);
+        y += lines.length * 5 + 3;
+      };
+
+      doc.setProperties({ title: formData.dmcNumber, subject: 'DMC Form Data', keywords: `DMC,${formData.status}`, creator: 'DMC System' });
+
+      // Section 1
+      doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.text('SECTION 1: INITIAL REPORT / FINDING', 20, y); y += 10;
+      addField('Name', formData.name);
+      addField('Line/Department', formData.lineDept);
+      addField('Item Number', formData.itemNumber);
+      addField('Date', formData.date);
+      addField('Time', formData.time);
+      addField('Amount Defective', formData.amountDefective);
+      addField('Product Impacted', formData.productImpacted);
+      addField('Downtime', formData.downtimeAssociated);
+      addField('Defective Material Type', formData.defectiveMaterial);
+      addField('Vendor Name', formData.vendorName);
+      addField('Vendor Lot Numbers', formData.vendorLotNumbers);
+      addField('Description of Defect', formData.defectDescription);
+      addField('Samples Retained', formData.samplesRetained);
+      addField('Pictures Taken', formData.picturesTaken);
+      addField('Samples Given To', formData.samplesGivenTo);
+      addField('Number / Frequency of Defects', formData.defectsFrequency);
+      addField('Container Numbers', formData.containerNumbers);
+
+      // Section 2
+      y += 5; if (y > 250) { doc.addPage(); y = 20; }
+      doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.text('SECTION 2: QA TEAM SECTION', 20, y); y += 10;
+      addField('Impound Number', formData.impoundNumber);
+      addField('Quantity Impacted', formData.quantityImpacted);
+      addField('QA Comments', formData.qaComments);
+
+      // Section 3
+      y += 5; if (y > 250) { doc.addPage(); y = 20; }
+      doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.text('SECTION 3: FINANCE SECTION', 20, y); y += 10;
+      addField('Financial Impact', formData.financialImpact);
+      addField('Cost Category', formData.costCategory);
+      addField('Finance Comments', formData.financeComments);
+
+      // Section 4
+      y += 5; if (y > 250) { doc.addPage(); y = 20; }
+      doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.text('SECTION 4: PLANNING REPRESENTATIVE', 20, y); y += 10;
+      addField('Supplier Contacted', formData.supplierContacted);
+      addField('Response from Supplier', formData.supplierResponse);
+      addField('Date of Follow Up', formData.followUpDate);
+      addField('Date of Final Resolution', formData.finalResolutionDate);
+      addField('Additional Comments', formData.planningComments);
+
+      // Photos
+      if (uploadedPhotos.length > 0) {
+        doc.addPage(); y = 20;
+        doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.text('PHOTO DOCUMENTATION', 20, y); y += 10;
+        uploadedPhotos.forEach((photo, index) => {
+          if (y > 200) { doc.addPage(); y = 20; }
+          doc.setFontSize(10); doc.setFont(undefined,'normal'); doc.text(`Photo ${index + 1}: ${photo.name}`, 20, y); y += 5;
+          try {
+            const maxWidth = 170, maxHeight = 120;
+            let width = photo.width || 150, height = photo.height || 100;
+            const ratio = Math.min(maxWidth / width, maxHeight / height);
+            width *= ratio; height *= ratio;
+            doc.addImage(photo.data, 'JPEG', 20, y, width, height);
+            y += height + 10;
+          } catch (e) { console.error('Error adding photo to PDF:', e); doc.text('(Photo could not be embedded)', 20, y); y += 10; }
+        });
+      }
+
+      // Footer
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8); doc.setTextColor(100);
+        doc.text(`Page ${i} of ${pageCount}`, 105, 290, { align: 'center' });
+        doc.text(`${formData.dmcNumber} | Generated: ${new Date().toLocaleString()}`, 105, 295, { align: 'center' });
+      }
+
+      // Embed JSON payload (no photos)
+      const payload = { ...formData, photos: [] };
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      doc.setPage(pageCount);
+      doc.setFontSize(0.5);
+      doc.setTextColor(255,255,255);
+      doc.text(`${JSON_START}${b64}${JSON_END}`, 2, 299, { maxWidth: 206 });
+
+      doc.save(`${formData.dmcNumber}.pdf`);
+      showAlert(`PDF saved with embedded data: ${formData.dmcNumber}.pdf`, 'success');
+    }
+
+    // ==============================
+    // EMAIL
+    // ==============================
+    function emailForm() { document.getElementById('emailModal').classList.remove('hidden'); }
+    function closeEmailModal() { document.getElementById('emailModal').classList.add('hidden'); }
+    function sendEmail() {
+      const recipientEmail = document.getElementById('recipientEmail').value;
+      const additionalMessage = document.getElementById('emailMessage').value;
+      if (!recipientEmail) { showAlert('Please enter a recipient email', 'error'); return; }
+      saveAsPDF(); // ensure latest export exists locally
+      const formData = collectFormData();
+      const subject = `Defective Material Complaint - ${currentDMCNumber} (${formData.status})`;
+      const body = `
+Dear Recipient,
+
+Please find attached the Defective Material Complaint form ${currentDMCNumber}.
+
+Status: ${formData.status}
+Submitted by: ${formData.name || 'Not specified'}
+Date: ${new Date().toLocaleDateString()}
+
+${additionalMessage ? `Additional Notes:\n${additionalMessage}\n\n` : ''}Instructions for continuing workflow:
+1. Save the attached PDF to your computer
+2. Open the DMC form system
+3. Drag and drop the PDF onto the form (or click "Browse for PDF")
+4. The form will load with all existing data
+5. Complete your section
+6. Export as PDF and send to the next department
+
+Best regards,
+DMC System`.trim();
+
+      const mailtoLink = `mailto:${recipientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.open(mailtoLink);
+      closeEmailModal();
+      showAlert(`PDF has been saved. Please attach "${currentDMCNumber}.pdf" to your email.`, 'success');
+    }
+
+    // ==============================
+    // ALERTS
+    // ==============================
+    function showAlert(message, type = 'success') {
+      const alert = document.getElementById('alert');
+      const alertIcon = document.getElementById('alertIcon');
+      const alertMessage = document.getElementById('alertMessage');
+
+      if (type === 'success') {
+        alertIcon.innerHTML = `<svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+      } else if (type === 'error') {
+        alertIcon.innerHTML = `<svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+      } else {
+        alertIcon.innerHTML = `<svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+      }
+
+      alertMessage.textContent = message;
+      alert.classList.remove('hidden');
+      setTimeout(() => alert.classList.add('hidden'), 4000);
+    }
+  </script>
+</body>
+</html>
